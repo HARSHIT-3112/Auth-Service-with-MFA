@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuthService — Profile</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b12; --surface: #0e1420; --surface2: #141a27;
+    --border: #1e2535; --border2: #2a3347;
+    --green: #00e5a0; --blue: #3b82f6; --red: #ff4757;
+    --text: #e2e8f0; --muted: #64748b; --muted2: #94a3b8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; min-height: 100vh; }
+  .bg-grid { position: fixed; inset: 0; background-image: linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px); background-size: 48px 48px; z-index: 0; pointer-events: none; }
+
+  nav { position: sticky; top: 0; z-index: 100; background: rgba(8,11,18,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  .nav-logo { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--green); letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
+  .btn-back { padding: 6px 14px; background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--muted2); font-family: 'Outfit', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; text-decoration: none; }
+  .btn-back:hover { border-color: var(--green); color: var(--green); }
+
+  main { max-width: 600px; margin: 0 auto; padding: 40px 24px; position: relative; z-index: 1; }
+
+  .profile-hero { display: flex; align-items: center; gap: 20px; margin-bottom: 36px; animation: fadeUp 0.4s ease both; }
+  .big-avatar { width: 72px; height: 72px; border-radius: 16px; background: linear-gradient(135deg, var(--green), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #080b12; flex-shrink: 0; }
+  .profile-hero-text h2 { font-size: 22px; font-weight: 600; }
+  .profile-hero-text p { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 20px; animation: fadeUp 0.4s ease both; }
+  .card:nth-child(2) { animation-delay: 0.05s; }
+  .card:nth-child(3) { animation-delay: 0.1s; }
+
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .card-sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 22px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted2); margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .input-wrap { position: relative; }
+  .input-wrap .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+  input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px 11px 38px; color: var(--text); font-family: 'Outfit', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  input:focus { border-color: rgba(0,229,160,0.4); box-shadow: 0 0 0 3px rgba(0,229,160,0.06); }
+  input::placeholder { color: var(--muted); }
+  input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn { padding: 10px 20px; border-radius: 8px; border: none; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--green); color: #080b12; }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,229,160,0.2); }
+  .btn-danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+  .btn-danger:hover { background: rgba(255,71,87,0.08); }
+
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; }
+  .alert.error { background: rgba(255,71,87,0.1); border: 1px solid rgba(255,71,87,0.25); color: #ff6b7a; display: flex; gap: 8px; }
+  .alert.success { background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.2); color: var(--green); display: flex; gap: 8px; }
+
+  .danger-zone { border-color: rgba(255,71,87,0.2); }
+  .danger-zone .card-title { color: var(--red); }
+
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; }
+  .row-info .row-title { font-size: 14px; font-weight: 500; }
+  .row-info .row-desc { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="nav-logo">🔐 AUTHSERVICE</div>
+  <a href="dashboard.html" class="btn-back">← Dashboard</a>
+</nav>
+
+<main>
+  <div class="profile-hero">
+    <div class="big-avatar" id="hero-avatar">?</div>
+    <div class="profile-hero-text">
+      <h2 id="hero-name">Loading...</h2>
+      <p id="hero-email">// fetching profile...</p>
+    </div>
+  </div>
+
+  <!-- Account Info -->
+  <div class="card">
+    <div class="card-title">Account Information</div>
+    <div class="card-sub">// your profile details · email is read-only</div>
+    <div class="alert" id="info-alert"></div>
+
+    <div class="field">
+      <label>Email Address</label>
+      <div class="input-wrap">
+        <span class="icon">✉</span>
+        <input type="email" id="edit-email" disabled placeholder="loading..." />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Username</label>
+      <div class="input-wrap">
+        <span class="icon">@</span>
+        <input type="text" id="edit-username" placeholder="your_username" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>User ID</label>
+      <div class="input-wrap">
+        <span class="icon">#</span>
+        <input type="text" id="edit-id" disabled placeholder="loading..." />
+      </div>
+    </div>
+  </div>
+
+  <!-- Security -->
+  <div class="card">
+    <div class="card-title">Security Settings</div>
+    <div class="card-sub">// manage your account security</div>
+
+    <div class="row">
+      <div class="row-info">
+        <div class="row-title">Two-Factor Authentication</div>
+        <div class="row-desc" id="mfa-desc">// loading status...</div>
+      </div>
+      <button class="btn btn-primary" id="mfa-btn" onclick="window.location.href='mfa.html'">Setup</button>
+    </div>
+
+    <div class="row">
+      <div class="row-info">
+        <div class="row-title">Active Session</div>
+        <div class="row-desc">// jwt token · redis blacklist protected</div>
+      </div>
+      <button class="btn btn-danger" onclick="handleLogout()">Logout</button>
+    </div>
+
+    <div class="row">
+      <div class="row-info">
+        <div class="row-title">Account Verified</div>
+        <div class="row-desc" id="verified-desc">// checking status...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="card danger-zone">
+    <div class="card-title">⚠ Danger Zone</div>
+    <div class="card-sub">// irreversible actions</div>
+
+    <div class="row">
+      <div class="row-info">
+        <div class="row-title">Delete Account</div>
+        <div class="row-desc">// permanently removes all your data</div>
+      </div>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API = '/api/v1';
+
+  function getToken() {
+    const t = localStorage.getItem('access_token');
+    if (!t) window.location.href = 'index.html';
+    return t;
+  }
+
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.className = `alert ${type}`;
+    el.innerHTML = (type === 'error' ? '⚠ ' : '✓ ') + msg;
+  }
+
+  async function loadProfile() {
+    const token = getToken();
+    try {
+      const res = await fetch(`${API}/auth/me`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!res.ok) { localStorage.clear(); return window.location.href = 'index.html'; }
+      const user = await res.json();
+
+      document.getElementById('hero-avatar').textContent = user.username[0].toUpperCase();
+      document.getElementById('hero-name').textContent = user.username;
+      document.getElementById('hero-email').textContent = '// ' + user.email;
+      document.getElementById('edit-email').value = user.email;
+      document.getElementById('edit-username').value = user.username;
+      document.getElementById('edit-id').value = user.id;
+
+      document.getElementById('mfa-desc').textContent = user.mfa_enabled
+        ? '// enabled · your account is protected'
+        : '// disabled · your account is at risk';
+      document.getElementById('mfa-btn').textContent = user.mfa_enabled ? 'Manage' : 'Enable';
+
+      document.getElementById('verified-desc').textContent = user.is_verified
+        ? '// email verified'
+        : '// email not verified yet';
+
+    } catch(e) { console.error(e); }
+  }
+
+  function handleLogout() {
+    const refresh_token = localStorage.getItem('refresh_token');
+    fetch(`${API}/token/logout`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token })
+    }).finally(() => { localStorage.clear(); window.location.href = 'index.html'; });
+  }
+
+  function confirmDelete() {
+    if (confirm('Are you sure? This cannot be undone.')) {
+      alert('Delete endpoint not implemented yet — add it to your backend!');
+    }
+  }
+
+  loadProfile();
+</script>
+</body>
+</html>
